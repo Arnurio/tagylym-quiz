@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tagylym — FLL Квиз</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0C2D48;
+    --teal: #0D9488;
+    --teal-light: #14B8A9;
+    --orange: #F97316;
+    --sand: #F0F4F8;
+    --white: #ffffff;
+    --muted: #94A3B8;
+    --slate: #334155;
+    --correct: #16A34A;
+    --correct-bg: #F0FDF4;
+    --correct-border: #86EFAC;
+    --wrong: #DC2626;
+    --wrong-bg: #FEF2F2;
+    --wrong-border: #FECACA;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--sand);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 40px;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    width: 100%;
+    background: var(--navy);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -0.3px;
+  }
+  .logo span { color: var(--teal-light); }
+  .progress-label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .progress-label b { color: var(--white); }
+
+  /* PROGRESS BAR */
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+  }
+  .progress-fill {
+    height: 4px;
+    background: var(--teal-light);
+    transition: width 0.4s ease;
+  }
+
+  /* CARD */
+  .card {
+    width: 100%;
+    max-width: 480px;
+    padding: 20px 16px 0;
+  }
+
+  /* QUESTION NUMBER */
+  .q-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+
+  /* QUESTION TEXT */
+  .q-text {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.35;
+    margin-bottom: 24px;
+  }
+
+  /* OPTIONS */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .option {
+    background: var(--white);
+    border: 2px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .option:active { transform: scale(0.98); }
+  .option:hover:not(.answered) { border-color: var(--teal-light); }
+
+  .option-letter {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--sand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--slate);
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .option-text {
+    font-size: 15px;
+    color: var(--slate);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+
+  /* STATES */
+  .option.correct {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+  }
+  .option.correct .option-letter {
+    background: var(--correct);
+    color: var(--white);
+  }
+  .option.correct .option-text { color: var(--correct); font-weight: 600; }
+
+  .option.wrong {
+    border-color: var(--wrong);
+    background: var(--wrong-bg);
+  }
+  .option.wrong .option-letter {
+    background: var(--wrong);
+    color: var(--white);
+  }
+  .option.wrong .option-text { color: var(--wrong); }
+
+  .option.dim { opacity: 0.4; cursor: default; }
+  .option.answered { cursor: default; }
+
+  /* EXPLANATION */
+  .explanation {
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 1.55;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .explanation.correct-exp {
+    background: var(--correct-bg);
+    border: 1px solid var(--correct-border);
+    color: #15803D;
+  }
+  .explanation.wrong-exp {
+    background: var(--wrong-bg);
+    border: 1px solid var(--wrong-border);
+    color: #B91C1C;
+  }
+  .explanation .exp-label {
+    font-weight: 700;
+    margin-bottom: 4px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* NEXT BUTTON */
+  .btn-next {
+    width: 100%;
+    background: var(--teal);
+    color: var(--white);
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    margin-bottom: 8px;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-next:active { background: var(--teal-light); }
+
+  /* ── SCREENS ───────────────────────────────────── */
+
+  /* INTRO */
+  #screen-intro {
+    width: 100%;
+    max-width: 480px;
+    padding: 32px 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .intro-icon {
+    width: 72px; height: 72px;
+    background: rgba(13,148,136,0.12);
+    border: 2px solid rgba(13,148,136,0.25);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px;
+    margin-bottom: 24px;
+  }
+  #screen-intro h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 10px;
+    line-height: 1.2;
+  }
+  #screen-intro p {
+    font-size: 15px;
+    color: var(--slate);
+    line-height: 1.6;
+    margin-bottom: 32px;
+  }
+  .intro-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 32px;
+  }
+  .pill {
+    background: var(--white);
+    border: 1px solid #E2E8F0;
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--slate);
+    font-weight: 500;
+  }
+  .pill span { color: var(--teal); font-weight: 700; }
+  .btn-start {
+    width: 100%;
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    border-radius: 14px;
+    padding: 18px;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-start:active { background: var(--teal); }
+
+  /* RESULT */
+  #screen-result {
+    width: 100%;
+    max-width: 480px;
+    padding: 32px 20px 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .result-circle {
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    border: 4px solid;
+  }
+  .result-score {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .result-total {
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+  #screen-result h2 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 8px;
+  }
+  #screen-result .result-msg {
+    font-size: 15px;
+    color: var(--slate);
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+
+  /* RESULT REVIEW */
+  .review-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 28px;
+    text-align: left;
+  }
+  .review-item {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 14px 16px;
+    border: 1px solid #E2E8F0;
+  }
+  .review-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .review-badge {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .review-badge.ok { background: var(--correct); color: var(--white); }
+  .review-badge.no { background: var(--wrong); color: var(--white); }
+  .review-q {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    line-height: 1.35;
+  }
+  .review-ans {
+    font-size: 13px;
+    color: var(--slate);
+    margin-left: 32px;
+    line-height: 1.4;
+  }
+  .review-ans .correct-ans { color: var(--correct); font-weight: 600; }
+  .review-ans .wrong-ans { color: var(--wrong); }
+
+  .btn-retry {
+    width: 100%;
+    background: var(--teal);
+    color: var(--white);
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tagylym-footer {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .tagylym-footer b { color: var(--teal); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">TAGYLY<span>M</span></div>
+  <div class="progress-label" id="progress-label">FLL Квиз</div>
+</div>
+<div class="progress-track">
+  <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+</div>
+
+<!-- INTRO -->
+<div id="screen-intro">
+  <div class="intro-icon">🤖</div>
+  <h1>FLL туралы\nне білесің?</h1>
+  <p>FIRST LEGO League — дүние жүзіндегі ең үлкен робототехника чемпионаты. Бастаушыларға арналған тест.</p>
+  <div class="intro-pills">
+    <div class="pill"><span>10</span> сұрақ</div>
+    <div class="pill"><span>~5</span> минут</div>
+    <div class="pill">Бастаушы деңгейі</div>
+    <div class="pill">Қазақша</div>
+  </div>
+  <button class="btn-start" onclick="startQuiz()">Бастау →</button>
+</div>
+
+<!-- QUIZ -->
+<div id="screen-quiz" class="card" style="display:none;">
+  <div class="q-num" id="q-num"></div>
+  <div class="q-text" id="q-text"></div>
+  <div class="options" id="options"></div>
+  <div class="explanation" id="explanation"></div>
+  <button class="btn-next" id="btn-next" onclick="nextQuestion()">Келесі сұрақ →</button>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result">
+  <div class="result-circle" id="result-circle">
+    <div class="result-score" id="result-score"></div>
+    <div class="result-total" id="result-total"></div>
+  </div>
+  <h2 id="result-title"></h2>
+  <p class="result-msg" id="result-msg"></p>
+  <div class="review-list" id="review-list"></div>
+  <button class="btn-retry" onclick="retryQuiz()">Қайта өту →</button>
+  <div class="tagylym-footer">tagylym.kz — <b>FLL академиясы</b></div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "FLL деген не?",
+    opts: [
+      "Футбол лигасы",
+      "FIRST LEGO League — жасөспірімдерге арналған робототехника чемпионаты",
+      "Физика зертханасы",
+      "Бағдарламалау курсы"
+    ],
+    correct: 1,
+    exp: "FLL (FIRST LEGO League) — LEGO SPIKE Prime жиынтығын пайдаланып, дүние жүзі бойынша өтетін робототехника чемпионаты. Бала-шаға командалармен жарысады."
+  },
+  {
+    q: "FLL жарысы нешінші жастан бастап қатыса алады?",
+    opts: ["4–6 жас", "9–16 жас", "18+ жас", "Жас шектеуі жоқ"],
+    correct: 1,
+    exp: "FLL Challenge бағдарламасына 9 жастан 16 жасқа дейінгі балалар қатыса алады. Кіші жастағылар үшін FLL Explore деген бөлек бағдарлама бар."
+  },
+  {
+    q: "FLL жарысында командадағы мүшелер саны қанша?",
+    opts: ["1–2 адам", "3–4 адам", "2–10 адам", "Шектеу жоқ"],
+    correct: 2,
+    exp: "Бір FLL командасында 2-ден 10-ға дейін мүше болуы мүмкін. Көбінесе 4–6 адамнан тұратын команда оңтайлы деп саналады."
+  },
+  {
+    q: "FLL-де Robot Game матчы қанша уақытқа созылады?",
+    opts: ["1 минут", "2,5 минут", "5 минут", "10 минут"],
+    correct: 1,
+    exp: "Robot Game матчы 2,5 минутқа (150 секунд) созылады. Осы уақытта команда мүмкіндігінше көп миссияны орындауға тырысады."
+  },
+  {
+    q: "FLL-де судьялар командаларды қанша бағытта бағалайды?",
+    opts: ["2 бағыт", "3 бағыт", "4 бағыт", "5 бағыт"],
+    correct: 2,
+    exp: "Судьялар 4 бағытта бағалайды: Robot Game (ойын өрісіндегі ұпай), Robot Design (роботтың дизайны), Innovation Project (зерттеу жобасы) және Core Values (командалық рух)."
+  },
+  {
+    q: "Innovation Project дегеніміз не?",
+    opts: [
+      "Роботты ең жылдам жасау жарысы",
+      "Нақты өмірдегі мәселені зерттеп, шешім ұсыну жобасы",
+      "Ең әдемі робот жасау конкурсы",
+      "Код жазу тапсырмасы"
+    ],
+    correct: 1,
+    exp: "Innovation Project — команда сезон тақырыбы бойынша нақты мәселені тауып, зерттеп, өз шешімін ұсынатын ғылыми жоба. SUBMERGED сезонында тақырып — су ресурстары."
+  },
+  {
+    q: "Core Values бағытында судьялар не іздейді?",
+    opts: [
+      "Ең жылдам роботты",
+      "Командалық жұмыс, тілектестік, үдерістен ляззат алу",
+      "Ең жақсы кодты",
+      "Ең қымбат роботты"
+    ],
+    correct: 1,
+    exp: "Core Values — FLL-дің жүрегі. Судьялар командада бірлік бар ма, бала-шаға бір-біріне қалай қарайды, қателіктен сабақ алады ма — соны бағалайды."
+  },
+  {
+    q: "Robot Design жарысында судьялар нені бағалайды?",
+    opts: [
+      "Тек роботтың сыртқы түрін",
+      "Жасау үдерісін, конструкция шешімдерін және команданың түсіндіруін",
+      "Тек ұпайды",
+      "Роботтың бағасын"
+    ],
+    correct: 1,
+    exp: "Robot Design — бұл тек ұпай емес. Судьялар роботты қалай жасадыңдар, неліктен осылай жасадыңдар, барлық мүшелер қатысты ма — соны тыңдайды. 5 минут презентация + сұрақтар."
+  },
+  {
+    q: "FLL рубрикасындағы ең жоғары баға деңгейі қайсы?",
+    opts: ["Accomplished", "Exceeds", "Outstanding", "Perfect"],
+    correct: 1,
+    exp: "FLL рубрикасында 4 деңгей бар: Beginning (1) → Developing (2) → Accomplished (3) → Exceeds (4). Exceeds — ең жоғарғы деңгей, ол үшін судьялар арнайы комментарий жазады."
+  },
+  {
+    q: "Tagylym платформасы не үшін жасалған?",
+    opts: [
+      "FLL жарысын ұйымдастыру үшін",
+      "Командаларды FLL-ге дайындайтын қазақтілді оқу платформасы",
+      "LEGO кірпіштерін сату үшін",
+      "Тек код үйрету үшін"
+    ],
+    correct: 1,
+    exp: "Tagylym — Қазақстандағы командаларды FLL-ге дайындайтын алғашқы қазақтілді платформа. Презентациялар, квиздер, шаблондар және тәжірибелі тренерлер арқылы оқытады."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+let userAnswers = [];
+
+function startQuiz() {
+  document.getElementById('screen-intro').style.display = 'none';
+  document.getElementById('screen-quiz').style.display = 'block';
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = QUESTIONS[current];
+  const total = QUESTIONS.length;
+
+  document.getElementById('q-num').textContent = `Сұрақ ${current + 1} / ${total}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-label').innerHTML = `<b>${current + 1}</b> / ${total}`;
+  document.getElementById('progress-fill').style.width = `${(current / total) * 100}%`;
+
+  const expEl = document.getElementById('explanation');
+  expEl.style.display = 'none';
+  expEl.className = 'explanation';
+  expEl.innerHTML = '';
+
+  const btnNext = document.getElementById('btn-next');
+  btnNext.style.display = 'none';
+  btnNext.textContent = current < total - 1 ? 'Келесі сұрақ →' : 'Нәтижені көру →';
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.opts.forEach((opt, i) => {
+    const el = document.createElement('div');
+    el.className = 'option';
+    el.innerHTML = `<div class="option-letter">${letters[i]}</div><div class="option-text">${opt}</div>`;
+    el.onclick = () => selectAnswer(i);
+    opts.appendChild(el);
+  });
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+
+  const q = QUESTIONS[current];
+  const opts = document.querySelectorAll('.option');
+  const expEl = document.getElementById('explanation');
+
+  const isCorrect = idx === q.correct;
+  if (isCorrect) score++;
+  userAnswers.push({ q: q.q, chosen: idx, correct: q.correct, opts: q.opts });
+
+  opts.forEach((el, i) => {
+    el.classList.add('answered');
+    if (i === q.correct) el.classList.add('correct');
+    else if (i === idx && !isCorrect) el.classList.add('wrong');
+    else el.classList.add('dim');
+  });
+
+  expEl.className = 'explanation ' + (isCorrect ? 'correct-exp' : 'wrong-exp');
+  expEl.innerHTML = `<div class="exp-label">${isCorrect ? '✓ Дұрыс!' : '✗ Қате'}</div>${q.exp}`;
+  expEl.style.display = 'block';
+
+  document.getElementById('btn-next').style.display = 'block';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= QUESTIONS.length) {
+    showResult();
+  } else {
+    showQuestion();
+    window.scrollTo(0, 0);
+  }
+}
+
+function showResult() {
+  document.getElementById('screen-quiz').style.display = 'none';
+  const rs = document.getElementById('screen-result');
+  rs.style.display = 'flex';
+
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('progress-label').innerHTML = `Аяқталды`;
+
+  const pct = Math.round((score / QUESTIONS.length) * 100);
+  const circle = document.getElementById('result-circle');
+  const scoreEl = document.getElementById('result-score');
+  const totalEl = document.getElementById('result-total');
+
+  scoreEl.textContent = score;
+  totalEl.textContent = `/ ${QUESTIONS.length}`;
+
+  let title, msg, circleColor;
+  if (pct >= 80) {
+    title = "Керемет! 🎉";
+    msg = "FLL-дің негізін жақсы білесің. Tagylym курсымен тереңірек үйренуге дайынсың!";
+    circleColor = '#16A34A';
+    circle.style.borderColor = '#16A34A';
+    scoreEl.style.color = '#16A34A';
+    totalEl.style.color = '#16A34A';
+  } else if (pct >= 50) {
+    title = "Жаман емес!";
+    msg = "Негізгі түсінік бар. Бірақ FLL-де ұтылмас үшін тереңірек білу керек — Tagylym сонда көмектеседі.";
+    circleColor = '#D97706';
+    circle.style.borderColor = '#D97706';
+    scoreEl.style.color = '#D97706';
+    totalEl.style.color = '#D97706';
+  } else {
+    title = "Оқу керек! 📚";
+    msg = "Қиналдың ба? Бәрі дұрыс — FLL-ді білу үшін осы платформа жасалған. Бастайық!";
+    circleColor = '#DC2626';
+    circle.style.borderColor = '#DC2626';
+    scoreEl.style.color = '#DC2626';
+    totalEl.style.color = '#DC2626';
+  }
+
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-msg').textContent = msg;
+
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML = '';
+  userAnswers.forEach((a, i) => {
+    const ok = a.chosen === a.correct;
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML = `
+      <div class="review-header">
+        <div class="review-badge ${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</div>
+        <div class="review-q">${i+1}. ${a.q}</div>
+      </div>
+      <div class="review-ans">
+        ${!ok ? `<span class="wrong-ans">Сенің жауабың: ${a.opts[a.chosen]}</span><br>` : ''}
+        <span class="correct-ans">Дұрыс жауап: ${a.opts[a.correct]}</span>
+      </div>`;
+    reviewList.appendChild(item);
+  });
+
+  window.scrollTo(0, 0);
+}
+
+function retryQuiz() {
+  current = 0;
+  score = 0;
+  answered = false;
+  userAnswers = [];
+  document.getElementById('screen-result').style.display = 'none';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('progress-label').innerHTML = 'FLL Квиз';
+  document.getElementById('screen-intro').style.display = 'flex';
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
